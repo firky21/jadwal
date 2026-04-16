@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jadwal Sekolah</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #4F46E5;
+            --primary-hover: #4338CA;
+            --bg-color: #0B1120;
+            --card-bg: rgba(30, 41, 59, 0.7);
+            --text-main: #F8FAFC;
+            --text-muted: #94A3B8;
+            --accent: #10B981;
+            --danger: #EF4444;
+            --warning: #F59E0B;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Outfit', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(79, 70, 229, 0.15) 0, transparent 40%), 
+                radial-gradient(at 100% 0%, rgba(16, 185, 129, 0.1) 0, transparent 40%),
+                radial-gradient(at 50% 100%, rgba(236, 72, 153, 0.1) 0, transparent 40%);
+            background-attachment: fixed;
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            padding: 2rem;
+            overflow-x: hidden;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 850px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 2.5rem;
+            animation: fadeInDown 0.8s ease-out;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(to right, #60A5FA, #A78BFA, #F472B6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -0.5px;
+        }
+
+        .datetime {
+            font-size: 1.1rem;
+            color: var(--text-muted);
+            font-weight: 400;
+            margin-bottom: 0.5rem;
+        }
+
+        .live-clock {
+            font-size: 3.5rem;
+            font-weight: 700;
+            letter-spacing: 2px;
+            color: var(--text-main);
+            text-shadow: 0 0 30px rgba(255, 255, 255, 0.1);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .card {
+            background: var(--card-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 24px;
+            padding: 2rem;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            animation: fadeInUp 0.8s ease-out;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 0.75rem;
+            overflow-x: auto;
+            padding-bottom: 1.5rem;
+            margin-bottom: 1.5rem;
+            scrollbar-width: none; /* Firefox */
+        }
+
+        .tabs::-webkit-scrollbar {
+            display: none; /* Chrome/Safari */
+        }
+
+        .tab-btn {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            color: var(--text-muted);
+            padding: 0.75rem 1.5rem;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: 500;
+            font-size: 1rem;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            white-space: nowrap;
+        }
+
+        .tab-btn:hover {
+            background: rgba(255, 255, 255, 0.08);
+            color: var(--text-main);
+            transform: translateY(-2px);
+        }
+
+        .tab-btn.active {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: white;
+            box-shadow: 0 10px 20px -10px var(--primary);
+        }
+
+        .schedule-list {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .schedule-item {
+            display: flex;
+            align-items: center;
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 16px;
+            padding: 1.25rem 1.5rem;
+            transition: transform 0.3s ease, background 0.3s ease, border-color 0.3s ease;
+        }
+
+        .schedule-item:hover {
+            background: rgba(30, 41, 59, 0.8);
+            border-color: rgba(255, 255, 255, 0.1);
+            transform: scale(1.01);
+        }
+
+        .schedule-item.active-now {
+            background: linear-gradient(to right, rgba(16, 185, 129, 0.1), rgba(15, 23, 42, 0.6));
+            border-color: rgba(16, 185, 129, 0.4);
+            box-shadow: 0 0 25px rgba(16, 185, 129, 0.05);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .schedule-item.active-now::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 5px;
+            background: var(--accent);
+            box-shadow: 0 0 15px var(--accent);
+        }
+
+        .schedule-item.break {
+            background: rgba(245, 158, 11, 0.05);
+            border-color: rgba(245, 158, 11, 0.2);
+            justify-content: center;
+            padding: 1rem;
+        }
+
+        .schedule-item.break .subject-info {
+            border: none;
+            padding: 0;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .schedule-item.break .subject-name {
+            color: var(--warning);
+            font-size: 1.1rem;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        .schedule-item.break .time {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            margin-top: 0.25rem;
+        }
+
+        .time-box {
+            min-width: 140px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .time {
+            font-size: 1.15rem;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+
+        .period {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-top: 0.2rem;
+        }
+
+        .subject-info {
+            flex-grow: 1;
+            padding-left: 1.5rem;
+            border-left: 2px solid rgba(255, 255, 255, 0.08);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .subject-details {
+            display: flex;
+            flex-direction: column;
+            gap: 0.3rem;
+        }
+
+        .subject-name {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: #FFFFFF;
+        }
+
+        .teacher-name {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .teacher-name svg {
+            width: 16px;
+            height: 16px;
+            fill: currentColor;
+            opacity: 0.7;
+        }
+
+        .badge {
+            background: rgba(16, 185, 129, 0.2);
+            color: var(--accent);
+            padding: 0.4rem 0.8rem;
+            border-radius: 8px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            animation: pulse-border 2s infinite;
+        }
+
+        .holiday-msg {
+            text-align: center;
+            padding: 4rem 2rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .holiday-msg svg {
+            width: 64px;
+            height: 64px;
+            fill: rgba(255, 255, 255, 0.1);
+        }
+
+        .holiday-msg p {
+            font-size: 1.25rem;
+            color: var(--text-muted);
+        }
+
+        @keyframes fadeInDown {
+            from { opacity: 0; transform: translateY(-20px); filter: blur(10px); }
+            to { opacity: 1; transform: translateY(0); filter: blur(0); }
+        }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(30px); filter: blur(10px); }
+            to { opacity: 1; transform: translateY(0); filter: blur(0); }
+        }
+
+        @keyframes pulse-border {
+            0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.4); }
+            70% { box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+        }
+
+        /* Mobile Optimization */
+        @media (max-width: 640px) {
+            body { padding: 1rem; }
+            .card { padding: 1.25rem; }
+            .schedule-item { 
+                flex-direction: column; 
+                align-items: flex-start; 
+                gap: 1rem; 
+                position: relative;
+            }
+            .subject-info { 
+                padding-left: 0; 
+                border-left: none; 
+                width: 100%;
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 1rem;
+            }
+            .time-box { 
+                border-bottom: 2px solid rgba(255, 255, 255, 0.05); 
+                padding-bottom: 0.75rem; 
+                width: 100%;
+            }
+            .badge { align-self: flex-start; }
+            .live-clock { font-size: 2.5rem; margin-top: 0.5rem; }
+            h1 { font-size: 2rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <h1>Jadwal Sekolah</h1>
+            <div class="datetime" id="currentDate">Memuat tanggal...</div>
+            <div class="live-clock" id="liveClock">00:00:00</div>
+        </header>
+
+        <div class="card">
+            <div class="tabs" id="dayTabs">
+                <button class="tab-btn" data-day="1">Senin</button>
+                <button class="tab-btn" data-day="2">Selasa</button>
+                <button class="tab-btn" data-day="3">Rabu</button>
+                <button class="tab-btn" data-day="4">Kamis</button>
+                <button class="tab-btn" data-day="5">Jum'at</button>
+                <button class="tab-btn" data-day="6">Sabtu</button>
+                <button class="tab-btn" data-day="0">Ahad</button>
+            </div>
+
+            <div class="schedule-list" id="scheduleList">
+                <!-- Data will be loaded via JS -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const teachers = {
+            "PJOK": "Muhammad Azham Dzulkifli, S.Pd",
+            "KMD": "Nur Hidayati S.Pd, M.Pd",
+            "Shorof": "Nailul Khoir S.Pd",
+            "Ilmu Faraidh": "Hayatun Nufus",
+            "Fisika": "Ika Jauharini, S.Si",
+            "BK": "Emma Juwita Sari S.Sos.I",
+            "Fiqih": "Nur Kholis S.Th.I, M.Ag",
+            "Qur'an Hadits": "Zakhiru Rahma Zaha, S.Hum M.Pd.I",
+            "Biologi": "Ir. Siti Muzayanah, M.Pd",
+            "Kimia": "Rifa'ul Ummah, S.Pd",
+            "MTK": "Siswi Dwi Wahyuni, S.Si",
+            "Bahasa Indonesia": "Wahidul Qohar, S.Pd",
+            "Bahasa Inggris": "Wan Aini Nur Adidatin S.Pd",
+            "Tahfidz": "Roisul Umam Firnanda Alfahmi, S.Pd",
+            "SBK": "Mukaromah, S.Pd.I",
+            "PKWU": "Nazihatul Adilah, S.Pd",
+            "Informatika": "Aqil Aziz, S.Pd.I",
+            "Nahwu": "Lathifatun Najah, S.Pd",
+            "Aqidah": "Nur Hidayati S.Pd, M.Pd",
+            "PPKN": "-(Belum Ditemukan)",
+            "MTK Lanjutan": "Purwanto, S.Pd, M.Pd",
+            "Bahasa Arab": "Nur Fazlinawati, S.Ag",
+            "Sejarah Indonesia": "Titik Andriyani, S.Sos",
+            "SKI": "Yuliana, S.Ag",
+            "Upacara": "-"
+        };
+
+        const scheduleData = {
+            0: ["Fiqih", "Fiqih", "Qur'an Hadits", "Qur'an Hadits", "Tahfidz", "Tahfidz", "Biologi", "Biologi"], // Ahad
+            1: ["Kimia", "Kimia", "MTK", "MTK", "Bahasa Indonesia", "Bahasa Indonesia", "Bahasa Inggris", "Bahasa Inggris"], // Senin
+            2: ["Tahfidz", "Tahfidz", "SBK", "PKWU", "Informatika", "Informatika", "Nahwu", "Fisika"], // Selasa
+            3: ["Aqidah", "Aqidah", "PPKN", "PPKN", "Tahfidz", "Tahfidz", "MTK Lanjutan", "MTK Lanjutan"], // Rabu
+            4: ["Bahasa Arab", "Bahasa Arab", "Sejarah Indonesia", "Sejarah Indonesia", "Informatika", "Informatika", "SKI", "SKI"], // Kamis
+            5: [], // Jum'at (Libur)
+            6: ["Upacara", "Shorof", "KMD", "PJOK", "PJOK", "Ilmu Faraidh", "Fisika", "BK"] // Sabtu
+        };
+
+        const timeSlots = [
+            { start: "07:00", end: "07:40", isBreak: false, period: 1 },
+            { start: "07:40", end: "08:20", isBreak: false, period: 2 },
+            { start: "08:20", end: "09:00", isBreak: false, period: 3 },
+            { start: "09:00", end: "09:40", isBreak: false, period: 4 },
+            { start: "09:40", end: "10:00", isBreak: true, name: "Istirahat" },
+            { start: "10:00", end: "10:40", isBreak: false, period: 5 },
+            { start: "10:40", end: "11:20", isBreak: false, period: 6 },
+            { start: "11:20", end: "12:00", isBreak: false, period: 7 },
+            { start: "12:00", end: "12:40", isBreak: false, period: 8 }
+        ];
+
+        let selectedDay = new Date().getDay(); // Default to today
+
+        // Initialize App
+        function init() {
+            updateDateTime();
+            setInterval(updateDateTime, 1000);
+            
+            setupTabs();
+            renderSchedule(selectedDay);
+            
+            // Re-render schedule periodically to update 'Active' status
+            setInterval(() => {
+                const day = new Date().getDay();
+                if (day === selectedDay) {
+                    renderSchedule(selectedDay);
+                }
+            }, 60000);
+        }
+
+        function updateDateTime() {
+            const now = new Date();
+            
+            // Update Clock
+            const timeOptions = { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false };
+            document.getElementById('liveClock').textContent = now.toLocaleTimeString('id-ID', timeOptions).replace(/\./g, ':');
+            
+            // Update Date
+            const dateOptions = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            document.getElementById('currentDate').textContent = now.toLocaleDateString('id-ID', dateOptions);
+        }
+
+        function setupTabs() {
+            const tabs = document.querySelectorAll('.tab-btn');
+            
+            // Scroll selected tab into view
+            const activeTab = document.querySelector(`.tab-btn[data-day="${selectedDay}"]`);
+            if (activeTab) {
+                activeTab.classList.add('active');
+                activeTab.scrollIntoView({ behavior: 'smooth', inline: 'center' });
+            }
+
+            tabs.forEach(tab => {
+                tab.addEventListener('click', (e) => {
+                    tabs.forEach(t => t.classList.remove('active'));
+                    e.target.classList.add('active');
+                    selectedDay = parseInt(e.target.getAttribute('data-day'));
+                    renderSchedule(selectedDay);
+                });
+            });
+        }
+
+        function timeToMins(timeStr) {
+            const [h, m] = timeStr.split(':').map(Number);
+            return h * 60 + m;
+        }
+
+        function isCurrentActive(startStr, endStr) {
+            const now = new Date();
+            const currentMins = now.getHours() * 60 + now.getMinutes();
+            const startMins = timeToMins(startStr);
+            const endMins = timeToMins(endStr);
+            
+            // Match exactly with the current day as well
+            if (now.getDay() !== selectedDay) return false;
+            
+            return currentMins >= startMins && currentMins < endMins;
+        }
+
+        function getTeacherIcon() {
+            return `<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>`;
+        }
+
+        function renderSchedule(dayIndex) {
+            const listEl = document.getElementById('scheduleList');
+            listEl.innerHTML = ''; // Clear existing
+            
+            const subjects = scheduleData[dayIndex];
+
+            // If Friday or no schedule
+            if (!subjects || subjects.length === 0) {
+                listEl.innerHTML = `
+                    <div class="holiday-msg">
+                        <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
+                        <p>Tidak ada jadwal pelajaran untuk hari ini.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            let subjectIdx = 0;
+
+            timeSlots.forEach(slot => {
+                const isActive = isCurrentActive(slot.start, slot.end);
+                
+                if (slot.isBreak) {
+                    listEl.innerHTML += `
+                        <div class="schedule-item break ${isActive ? 'active-now' : ''}">
+                            <div class="subject-info">
+                                <div class="subject-name">${slot.name}</div>
+                                <div class="time">${slot.start} - ${slot.end}</div>
+                            </div>
+                            ${isActive ? '<div class="badge">Sedang Berlangsung</div>' : ''}
+                        </div>
+                    `;
+                } else {
+                    const subjectName = subjects[subjectIdx];
+                    const teacherName = teachers[subjectName] || '-';
+                    
+                    listEl.innerHTML += `
+                        <div class="schedule-item ${isActive ? 'active-now' : ''}">
+                            <div class="time-box">
+                                <div class="time">${slot.start} - ${slot.end}</div>
+                                <div class="period">Jam ke-${slot.period}</div>
+                            </div>
+                            <div class="subject-info">
+                                <div class="subject-details">
+                                    <div class="subject-name">${subjectName}</div>
+                                    <div class="teacher-name">
+                                        ${getTeacherIcon()}
+                                        ${teacherName}
+                                    </div>
+                                </div>
+                                ${isActive ? '<div class="badge">Sedang Berlangsung</div>' : ''}
+                            </div>
+                        </div>
+                    `;
+                    subjectIdx++;
+                }
+            });
+        }
+
+        // Run
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
